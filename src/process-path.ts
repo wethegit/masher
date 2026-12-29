@@ -1,3 +1,6 @@
+import { lstatSync } from "node:fs"
+
+import { glob } from "glob"
 import md5File from "md5-file"
 
 import type { Cache, Config } from "./types"
@@ -9,15 +12,31 @@ import { isValidFileType } from "./is-valid-file-type"
 import { log } from "./log"
 import { processDefinedImage } from "./process-defined-image"
 
+export function listFiles(directory: string) {
+  return glob.sync("**/*.*", { cwd: directory, absolute: true, nodir: true })
+}
+
 export function processPath(
   path: string,
   action: ACTION_TYPE,
   config: Config,
   cache: Cache
 ) {
-  if (!isValidFileType(path, config) && action === ACTION_TYPE.compress) {
-    if (!path.includes(".DS_Store")) log(LOG_TYPE.error, `Invalid file type`, path)
-    return
+  if (action === ACTION_TYPE.compress) {
+    const entry = lstatSync(path, { throwIfNoEntry: false })
+    if (!entry) return
+
+    if (entry.isDirectory()) {
+      for (const file of listFiles(path)) {
+        processPath(file, action, config, cache)
+      }
+      return
+    }
+
+    if (!isValidFileType(path, config)) {
+      if (!path.includes(".DS_Store")) log(LOG_TYPE.error, `Invalid file type`, path)
+      return
+    }
   }
 
   switch (action) {

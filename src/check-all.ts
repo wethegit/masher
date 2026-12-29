@@ -1,13 +1,11 @@
-import { join, resolve } from "node:path"
-
-import { glob } from "glob"
+import { resolve } from "node:path"
 
 import type { Cache, Config } from "./types"
 import { ACTION_TYPE } from "./const"
-import { processPath } from "./process-path"
+import { listFiles, processPath } from "./process-path"
 
 export function checkAll(cache: Cache, config: Config) {
-  const files = glob.sync(join(config.inputPath, "**/*.*"))
+  const files = listFiles(config.inputPath)
 
   // check for files deleted while masher wasn't running
   Object.keys(cache).forEach((cacheFile) => {
